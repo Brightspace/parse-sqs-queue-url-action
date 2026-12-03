@@ -3,7 +3,7 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - master
       - 'releases/*'
 
 jobs:
@@ -15,6 +15,7 @@ jobs:
     - uses: Brightspace/setup-node@main
       with:
         d2l-registry-token: ${{ secrets.D2L_PACKAGE_REGISTRY_AUTH_TOKEN }}
+        node-version-file: .nvmrc
     - run: npm ci
 
   # test action works running from the graph
@@ -26,6 +27,13 @@ jobs:
       uses: ./
       with:
         sqs-queue-url: https://sqs.us-east-1.amazonaws.com/111111111111/test
-    - run: "echo aws-account-id: ${{ steps.parse.outputs.aws-account-id }}"
-    - run: "echo aws-region: ${{ steps.parse.outputs.aws-region }}"
-    - run: "echo sqs-queue-name: ${{ steps.parse.outputs.sqs-queue-name }}"
+    - name: Assert parsed queue outputs
+      shell: bash
+      env:
+        AWS_ACCOUNT_ID: ${{ steps.parse.outputs.aws-account-id }}
+        AWS_REGION: ${{ steps.parse.outputs.aws-region }}
+        SQS_QUEUE_NAME: ${{ steps.parse.outputs.sqs-queue-name }}
+      run: |
+        test "$AWS_ACCOUNT_ID" = '111111111111'
+        test "$AWS_REGION" = 'us-east-1'
+        test "$SQS_QUEUE_NAME" = 'test'
