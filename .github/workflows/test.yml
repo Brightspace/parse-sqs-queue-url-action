@@ -6,10 +6,14 @@ on:
       - master
       - 'releases/*'
 
+permissions:
+  contents: read
+
 jobs:
   # unit tests
   units:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - uses: Brightspace/third-party-actions@actions/checkout
     - uses: Brightspace/setup-node@main
@@ -17,10 +21,13 @@ jobs:
         d2l-registry-token: ${{ secrets.D2L_PACKAGE_REGISTRY_AUTH_TOKEN }}
         node-version-file: .nvmrc
     - run: npm ci
+    - name: Lint
+      run: npm run lint
 
   # test action works running from the graph
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - uses: Brightspace/third-party-actions@actions/checkout
     - id: parse
