@@ -1,22 +1,23 @@
-const core = require( '@actions/core' );
+const { appendFileSync } = require( 'node:fs' );
 
 const queueUrlRegex = /^https:\/\/sqs\.(?<region>[a-z0-9-]+).amazonaws\.com\/(?<account>\d+)\/(?<name>.+)$/;
 
 try {
-	const queueUrl = core.getInput( 'sqs-queue-url' );
+	const queueUrl = process.env[ 'INPUT_SQS-QUEUE-URL' ]?.trim();
 	if( !queueUrl ) {
-		core.setFailed( 'Input \'sqs-queue-url\' not set.' );
+		throw new Error( 'Input \'sqs-queue-url\' not set.' );
 	}
 
 	const match = queueUrlRegex.exec( queueUrl );
 	if( !match ) {
-		core.setFailed( `Invalid 'sqs-queue-url' input provided: ${queueUrl}` );
+		throw new Error( `Invalid 'sqs-queue-url' input provided: ${queueUrl}` );
 	}
 
-	core.setOutput( 'aws-account-id', match.groups[ 'account' ] );
-	core.setOutput( 'aws-region', match.groups[ 'region' ] );
-	core.setOutput( 'sqs-queue-name', match.groups[ 'name' ] );
+	const { account, region, name } = match.groups;
+	appendFileSync( process.env.GITHUB_OUTPUT, `aws-account-id=${account}\naws-region=${region}\nsqs-queue-name=${name}\n` );
 
 } catch( error ) {
-	core.setFailed( error.message );
+	const message = error.message.replaceAll( '%', '%25' ).replaceAll( '\r', '%0D' ).replaceAll( '\n', '%0A' );
+	console.error( `::error::${message}` );
+	process.exitCode = 1;
 }

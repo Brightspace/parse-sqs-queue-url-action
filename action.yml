@@ -15,5 +15,5 @@ outputs:
     description: The name of the queue.
 
 runs:
-  using: node12
-  main: dist/index.js
+  using: node24
+  main: index.js
